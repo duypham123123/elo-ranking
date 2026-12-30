@@ -981,6 +981,13 @@
     body.mode-public .bet-pair {
       cursor: default;
     }
+
+    @media (max-width: 520px) {
+      .nav-tab { padding: 6px 8px; font-size: 12px; }
+      .admin-pill { padding: 6px 8px; font-size: 12px; }
+      .brand h1 { font-size: 14px; }
+      body:not(.mode-public) .brand p { display: none; }
+    }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 </head>
@@ -1475,7 +1482,7 @@
       const badge = document.getElementById('modeBadge');
       if (btn) {
         btn.classList.toggle('unlocked', isAdmin);
-        btn.textContent = isAdmin ? '🔓 Admin' : '🔒';
+        btn.textContent = isAdmin ? '🔓' : '🔒';
         btn.title = isAdmin ? 'Quản trị Admin (Đang mở khoá)' : 'Đăng nhập Admin để nhập số liệu';
       }
       if (badge) {
