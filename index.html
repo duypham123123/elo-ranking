@@ -1936,8 +1936,9 @@
       const sorted = getSortedPlayers();
       const maxElo = Math.max(2000, ...sorted.map(p => calcElo(p.wins, p.losses)));
 
-      document.getElementById('lbSubtitle').textContent = IS_PUBLIC_MODE && publicUpdatedAt
-        ? `${sorted.length} VĐV · Cập nhật lúc ${publicUpdatedAt}`
+      const tStr = formatCloudTime(lastCloudUpdatedAt);
+      document.getElementById('lbSubtitle').textContent = tStr
+        ? `${sorted.length} VĐV · Sắp xếp theo ELO · Cập nhật ${tStr}`
         : `${sorted.length} VĐV · Sắp xếp theo ELO`;
 
       document.getElementById('leaderboardList').innerHTML = sorted.map((p, i) => {
