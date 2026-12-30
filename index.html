@@ -1,0 +1,2492 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ELO Ranking" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23000000'/%3E%3Crect x='10' y='10' width='160' height='160' rx='32' fill='none' stroke='%23facc15' stroke-width='8'/%3E%3Ctext x='90' y='124' text-anchor='middle' font-family='sans-serif' font-size='100' font-weight='900' fill='%23facc15'%3EE%3C/text%3E%3C/svg%3E" />
+  <title>Quản Lý ELO & Bảng Xếp Hạng</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #111111;
+      --surface-2: #1c1c1c;
+      --border: #2a2a2a;
+      --text: #ffffff;
+      --text-muted: #999999;
+      --primary: #facc15;
+      --win: #facc15;
+      --win-bg: rgba(250, 204, 21, 0.16);
+      --loss: #ffffff;
+      --loss-bg: rgba(255, 255, 255, 0.12);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+    }
+
+    button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Header */
+    header {
+      background: rgba(0, 0, 0, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: #000000;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      background: var(--surface);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .nav-tab.active {
+      background: var(--primary);
+      color: #0f172a;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 14px auto 0;
+      padding: 0 12px;
+    }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      flex: 1;
+      min-width: 160px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: filter 0.15s;
+    }
+
+    .btn:hover:not(:disabled) { filter: brightness(1.12); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #000000;
+      border-color: var(--primary);
+    }
+
+    .btn-win {
+      background: var(--primary);
+      color: #000000;
+      border-color: var(--primary);
+    }
+
+    .btn-danger {
+      background: var(--surface-2);
+      color: #ffffff;
+      border-color: #3a3a3a;
+    }
+
+    .btn-icon {
+      padding: 6px 8px;
+      font-size: 13px;
+      border-radius: 8px;
+    }
+
+    /* Sticky Bottom Approve Bar (siêu tiện cho iPhone) */
+    .sticky-approve-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 60;
+    }
+
+    .sticky-approve-bar.visible {
+      display: flex;
+    }
+
+    .sticky-approve-inner {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sticky-approve-inner .btn-win {
+      flex: 1;
+      padding: 12px 16px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* Mobile Card List (default for iPhone, no horizontal scroll!) */
+    .player-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .player-card.has-pending {
+      border-color: var(--primary);
+      background: #171508;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-name-col {
+      min-width: 0;
+    }
+
+    .card-name {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .card-meta .w { color: #facc15; font-weight: 700; }
+    .card-meta .l { color: #cccccc; font-weight: 600; }
+
+    .card-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .elo-box {
+      text-align: right;
+    }
+
+    .elo-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    .elo-preview {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .elo-up { color: #facc15; }
+    .elo-down { color: #aaaaaa; }
+
+    .card-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ctrl-group {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px;
+    }
+
+    .ctrl-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+
+    .ctrl-label.win { color: #facc15; }
+    .ctrl-label.loss { color: #ffffff; }
+
+    .stepper-row {
+      display: grid;
+      grid-template-columns: 32px 1fr 36px 36px;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stepper-btn {
+      height: 34px;
+      border-radius: 7px;
+      border: none;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .stepper-btn:active { transform: scale(0.92); }
+    .stepper-minus { background: var(--surface-2); color: var(--text-muted); }
+    .stepper-win { background: rgba(250, 204, 21, 0.2); color: #facc15; }
+    .stepper-win-x2 { background: #facc15; color: #000000; font-size: 12px; }
+    .stepper-loss { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+    .stepper-loss-x2 { background: #ffffff; color: #000000; font-size: 12px; }
+
+    .stepper-val {
+      text-align: center;
+      font-weight: 800;
+      font-size: 16px;
+    }
+    .stepper-val.win-active { color: #facc15; }
+    .stepper-val.loss-active { color: #ffffff; }
+
+    /* Desktop Table (hiện từ 768px trở lên) */
+    .table-wrap {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      background: #0a0a0a;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 12px 10px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th:first-child { text-align: left; padding-left: 16px; }
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr.has-pending { background: rgba(250, 204, 21, 0.08); }
+
+    td {
+      padding: 10px;
+      text-align: center;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    td:first-child { text-align: left; padding-left: 16px; font-weight: 700; }
+
+    .desktop-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .desktop-stepper .stepper-btn {
+      width: 30px;
+      height: 28px;
+      font-size: 13px;
+    }
+
+    .desktop-stepper .stepper-val {
+      min-width: 26px;
+      font-size: 14px;
+    }
+
+    @media (min-width: 768px) {
+      .player-cards { display: none; }
+      .table-wrap { display: block; }
+    }
+
+    /* Leaderboard Page */
+    .lb-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .lb-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .lb-chart-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .lb-row {
+      display: grid;
+      grid-template-columns: 34px 96px 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .lb-row {
+        grid-template-columns: 38px 130px 1fr 100px;
+        gap: 14px;
+      }
+    }
+
+    .lb-rank {
+      font-weight: 800;
+      font-size: 14px;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+
+    .lb-rank.top-1 { background: #facc15; color: #000000; }
+    .lb-rank.top-2 { background: #ffffff; color: #000000; }
+    .lb-rank.top-3 { background: #444444; color: #ffffff; }
+
+    .lb-name {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lb-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .lb-bar-track {
+      height: 32px;
+      background: var(--bg);
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .lb-bar-fill {
+      height: 100%;
+      background: #ca8a04;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 10px;
+      transition: width 0.4s ease;
+      min-width: 58px;
+    }
+
+    .lb-bar-fill.top-1 {
+      background: #facc15;
+    }
+
+    .lb-bar-elo {
+      font-weight: 800;
+      font-size: 13px;
+      color: #000000;
+    }
+
+    .lb-stats {
+      display: none;
+      text-align: right;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (min-width: 640px) {
+      .lb-stats { display: block; }
+    }
+
+    /* History */
+    .history-box {
+      margin-top: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .history-box h3 {
+      font-size: 13px;
+      margin-bottom: 10px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .history-time { color: var(--text-muted); font-size: 11px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      place-items: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: grid; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 400px;
+      padding: 18px;
+    }
+
+    .modal h2 { font-size: 17px; margin-bottom: 14px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+    .form-group input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 15px;
+      outline: none;
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(80px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translate(-50%, 30px);
+      background: #facc15;
+      color: #000000;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    /* Bets Page (Ghi Note Đánh Độ) */
+    .bet-form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .bet-form-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .bet-teams-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .bet-teams-grid {
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+      }
+    }
+
+    .bet-team-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .bet-team-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .bet-team-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .bet-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .bet-input:focus {
+      border-color: var(--primary);
+    }
+
+    .bet-vs {
+      text-align: center;
+      font-weight: 900;
+      font-size: 13px;
+      color: var(--primary);
+      letter-spacing: 0.08em;
+    }
+
+    .stake-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 10px;
+    }
+
+    .stake-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .stake-chip.active, .stake-chip:active {
+      background: var(--primary);
+      color: #000000;
+      border-color: var(--primary);
+    }
+
+    .bet-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bet-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+
+    .bet-card.settled {
+      opacity: 0.65;
+      border-style: dashed;
+    }
+
+    .bet-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .bet-stake-badge {
+      background: rgba(250, 204, 21, 0.16);
+      color: var(--primary);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .bet-matchup {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .bet-pair {
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 1.35;
+      padding: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .bet-pair.winner {
+      background: rgba(250, 204, 21, 0.18);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .bet-card-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .bet-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .stake-input-row {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .k-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .k-input-wrap input {
+      padding-right: 28px;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: right;
+    }
+
+    .k-suffix {
+      position: absolute;
+      right: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--primary);
+      pointer-events: none;
+    }
+
+    .summary-section {
+      margin-bottom: 14px;
+    }
+
+    .summary-section h4 {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.04em;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .summary-plus { color: var(--primary); font-weight: 800; }
+    .summary-minus { color: #cccccc; font-weight: 800; }
+
+    /* Cloud Realtime & Admin Lock UI */
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .admin-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .admin-pill.unlocked {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .sync-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .sync-dot.saving { background: #facc15; }
+    .sync-dot.offline { background: #ef4444; }
+
+    .readonly-banner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #d4d4d8;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    body.mode-public .admin-only {
+      display: none !important;
+    }
+
+    body.mode-public .bet-pair {
+      cursor: default;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+</head>
+<body class="mode-public">
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">E</div>
+        <div>
+          <h1>ELO Ranking</h1>
+          <p id="formulaHint">Base 1000 · +30 / −25</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <nav class="nav-tabs">
+          <button class="nav-tab admin-only" data-page="manage" onclick="switchPage('manage')">📋 Nhập</button>
+          <button class="nav-tab active" data-page="leaderboard" onclick="switchPage('leaderboard')">🏆 BXH</button>
+          <button class="nav-tab" data-page="bets" onclick="switchPage('bets')">⚡ Độ</button>
+        </nav>
+        <button id="adminToggleBtn" class="admin-pill" onclick="handleAdminButton()" title="Đăng nhập Admin để nhập số liệu">🔒</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="sync-bar">
+      <span class="sync-status">
+        <span id="syncDot" class="sync-dot"></span>
+        <span id="syncText">Đang tải dữ liệu trực tuyến...</span>
+      </span>
+      <span id="modeBadge" class="readonly-banner">👁 Chỉ xem (Khoá nhập)</span>
+    </div>
+
+    <!-- PAGE 1: MANAGE (ADMIN ONLY) -->
+    <section id="page-manage" class="page admin-only">
+      <div class="toolbar">
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 Tìm tên VĐV..." oninput="renderAll()" />
+        <div class="toolbar-actions">
+          <button class="btn btn-primary" onclick="openPlayerModal()">➕ Thêm</button>
+          <button class="btn" onclick="openSettingsModal()" title="Cài đặt">⚙️</button>
+          <button class="btn" onclick="exportJSON()" title="Sao lưu">💾</button>
+          <button class="btn" onclick="document.getElementById('importFile').click()" title="Nhập backup">📂</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+        </div>
+      </div>
+
+      <!-- Mobile Cards (iPhone) -->
+      <div id="playerCards" class="player-cards"></div>
+
+      <!-- Desktop Table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tên VĐV</th>
+              <th>Thắng (sập x2)</th>
+              <th>Thua (sập x2)</th>
+              <th>Tổng Thắng</th>
+              <th>Tổng Thua</th>
+              <th>Tỉ Lệ</th>
+              <th>ELO</th>
+              <th>Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="playerTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="history-box">
+        <h3>
+          <span>🕒 Lịch sử duyệt</span>
+          <button class="btn btn-danger btn-icon" id="undoBtn" onclick="undoLastApprove()" disabled>↩️ Hoàn tác</button>
+        </h3>
+        <div id="historyList" class="history-list">
+          <div style="color: var(--text-muted); font-size: 12px;">Chưa có lịch sử duyệt nào.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: LEADERBOARD (PUBLIC REALTIME) -->
+    <section id="page-leaderboard" class="page active">
+      <div class="lb-header">
+        <div>
+          <h2 style="font-size: 18px;">🏆 Bảng Xếp Hạng ELO</h2>
+          <p style="font-size: 12px; color: var(--text-muted);" id="lbSubtitle"></p>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn" id="refreshPublicBtn" onclick="fetchCloudState(false).then(ok => ok && showToast('🔄 Đã làm mới BXH!'))">🔄 Làm mới</button>
+          <button class="btn" id="copyPublicLinkBtn" onclick="copyPublicLink()">🔗 Copy link</button>
+          <button class="btn btn-primary" onclick="downloadLeaderboardPNG()">📸 Tải ảnh BXH</button>
+        </div>
+      </div>
+
+      <div class="lb-card">
+        <div id="leaderboardList" class="lb-chart-list"></div>
+      </div>
+
+      <div class="history-box">
+        <h3>
+          <span>🕒 Cập nhật gần đây</span>
+        </h3>
+        <div id="publicHistoryList" class="history-list">
+          <div style="color: var(--text-muted); font-size: 12px;">Chưa có lịch sử duyệt nào.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: BETS (GHI NOTE ĐÁNH ĐỘ - READ-ONLY FOR PUBLIC, EDITABLE FOR ADMIN) -->
+    <section id="page-bets" class="page">
+      <datalist id="playerDatalist"></datalist>
+
+      <div class="bet-form-card admin-only">
+        <div class="bet-form-title">
+          <span>⚡ Tạo Kèo Đánh Độ</span>
+        </div>
+
+        <div class="bet-teams-grid">
+          <div class="bet-team-box">
+            <div class="bet-team-label">Cặp 1</div>
+            <div class="bet-team-inputs">
+              <input type="text" id="betT1P1" class="bet-input" list="playerDatalist" placeholder="Người 1" />
+              <input type="text" id="betT1P2" class="bet-input" list="playerDatalist" placeholder="Người 2" />
+            </div>
+          </div>
+
+          <div class="bet-vs">VS</div>
+
+          <div class="bet-team-box">
+            <div class="bet-team-label">Cặp 2</div>
+            <div class="bet-team-inputs">
+              <input type="text" id="betT2P1" class="bet-input" list="playerDatalist" placeholder="Người 3" />
+              <input type="text" id="betT2P2" class="bet-input" list="playerDatalist" placeholder="Người 4" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 10px;">
+          <label style="font-size:12px; color:var(--text-muted); font-weight:700;">Giá trị trận độ (tính theo mỗi người)</label>
+          <div class="stake-chips">
+            <button type="button" class="stake-chip" onclick="pickStake('Chai nước lọc', 10)">💧 Nước lọc (10k)</button>
+            <button type="button" class="stake-chip" onclick="pickStake('Revive', 15)">⚡ Revive (15k)</button>
+            <button type="button" class="stake-chip" onclick="pickStake('10k', 10)">10k</button>
+            <button type="button" class="stake-chip" onclick="pickStake('20k', 20)">20k</button>
+            <button type="button" class="stake-chip" onclick="pickStake('50k', 50)">50k</button>
+            <button type="button" class="stake-chip" onclick="pickStake('100k', 100)">100k</button>
+          </div>
+          <div class="stake-input-row">
+            <input type="text" id="betStake" class="bet-input" placeholder="Ghi chú (VD: Nước lọc, Revive, Tiền...)" />
+            <div class="k-input-wrap">
+              <input type="number" id="betAmountK" class="bet-input" min="0" step="any" placeholder="0" oninput="onAmountKInput()" />
+              <span class="k-suffix">K</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; padding:11px; font-size:14px;" onclick="addBet()">
+          ➕ Lưu kèo đánh độ
+        </button>
+      </div>
+
+      <div class="bet-filter-bar">
+        <button class="btn btn-icon" id="filterAll" onclick="setBetFilter('all')">Tất cả</button>
+        <button class="btn btn-icon" id="filterUnpaid" onclick="setBetFilter('unpaid')">Chưa chung</button>
+        <button class="btn btn-icon" id="filterPaid" onclick="setBetFilter('paid')">Đã chung</button>
+        <button class="btn btn-primary btn-icon" style="margin-left:auto;" onclick="openBetSummaryModal()">🧮 Tổng kết thu chi</button>
+      </div>
+
+      <div id="betList" class="bet-list"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: BET SUMMARY -->
+  <div id="betSummaryModal" class="modal-backdrop">
+    <div class="modal" style="max-width:460px; max-height:85vh; overflow-y:auto;">
+      <h2>🧮 Tổng kết thu chi (Chưa chung)</h2>
+      <div id="betSummaryContent"></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="copyBetSummary()">📋 Copy</button>
+        <button class="btn btn-primary" onclick="closeModal('betSummaryModal')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STICKY APPROVE BAR -->
+  <div id="stickyApproveBar" class="sticky-approve-bar">
+    <div class="sticky-approve-inner">
+      <button class="btn" onclick="clearPending()">🧹 Xoá nháp</button>
+      <button class="btn btn-win" id="approveBtn" onclick="approveMatches()">
+        ✅ Duyệt (<span id="pendingCountText">0</span> VĐV)
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT PLAYER -->
+  <div id="playerModal" class="modal-backdrop">
+    <div class="modal">
+      <h2 id="playerModalTitle">Thêm VĐV</h2>
+      <input type="hidden" id="editPlayerId" />
+      <div class="form-group">
+        <label>Tên Vận Động Viên</label>
+        <input type="text" id="pName" placeholder="VD: anh Cường" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tổng Trận Thắng</label>
+          <input type="number" id="pWins" min="0" value="0" />
+        </div>
+        <div class="form-group">
+          <label>Tổng Trận Thua</label>
+          <input type="number" id="pLosses" min="0" value="0" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('playerModal')">Huỷ</button>
+        <button class="btn btn-primary" onclick="savePlayer()">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>⚙️ Công thức ELO</h2>
+      <div class="form-group">
+        <label>Điểm gốc (0 thắng, 0 thua)</label>
+        <input type="number" id="sBase" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Thắng (+ điểm)</label>
+          <input type="number" id="sWinPts" />
+        </div>
+        <div class="form-group">
+          <label>Thua (− điểm)</label>
+          <input type="number" id="sLossPts" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" style="margin-right:auto;" onclick="resetToDefaultData()">Reset mẫu</button>
+        <button class="btn" onclick="closeModal('settingsModal')">Đóng</button>
+        <button class="btn btn-primary" onclick="saveSettings()">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN LOGIN -->
+  <div id="adminLoginModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>🔒 Mở khoá quyền Admin</h2>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px; line-height:1.45;">
+        Chế độ công khai đang khoá nhập số liệu. Chỉ chủ sân nhập đúng mã PIN mới được cập nhật ELO &amp; kèo độ lên Cloud.
+      </p>
+      <div class="form-group">
+        <label>Mã PIN quản trị</label>
+        <input type="password" id="adminPinInput" inputmode="numeric" placeholder="Nhập mã PIN..." onkeydown="if(event.key==='Enter') submitAdminLogin()" />
+      </div>
+      <div id="adminLoginError" style="color:#f87171; font-size:12px; margin-bottom:8px; display:none;"></div>
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('adminLoginModal')">Huỷ</button>
+        <button class="btn btn-primary" id="adminLoginBtn" onclick="submitAdminLogin()">🔓 Mở khoá</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADMIN PANEL -->
+  <div id="adminPanelModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>🔓 Quản trị Admin (Duy)</h2>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:12px; line-height:1.45;">
+        Mọi thay đổi bạn nhập đều tự động đồng bộ realtime sang link BXH công khai của anh em.
+      </p>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+        <button class="btn btn-primary" onclick="pushLocalToCloudNow()">⬆️ Đẩy dữ liệu máy này lên Cloud</button>
+        <button class="btn" onclick="pullFromCloudNow()">⬇️ Tải lại mới nhất từ Cloud</button>
+        <button class="btn" onclick="openChangePinBox()">🔑 Đổi mã PIN quản trị</button>
+      </div>
+      <div id="changePinBox" style="display:none; background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:12px;">
+        <div class="form-group">
+          <label>Mã PIN mới (tối thiểu 4 ký tự)</label>
+          <input type="password" id="newPinInput" inputmode="numeric" placeholder="Nhập PIN mới..." />
+        </div>
+        <button class="btn btn-primary" style="width:100%;" onclick="submitChangePin()">Lưu PIN mới</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-danger" style="margin-right:auto;" onclick="lockAdminMode()">🔒 Khoá lại (xem như khách)</button>
+        <button class="btn" onclick="closeModal('adminPanelModal')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Đã lưu!</div>
+
+  <script>
+    const STORAGE_KEY = 'elo_tracker_data_v1';
+    const ADMIN_PIN_KEY = 'elo_tracker_admin_pin_v1';
+    const SUPABASE_URL = 'https://vacosyaznwackwxpjohg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ppJwTIbcQ4o1bJzBjxQpyA_NoHSh-DX';
+    const BOARD_ID = 'main';
+
+    const sbClient = (window.supabase && typeof window.supabase.createClient === 'function')
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    let adminPin = '';
+    let isAdmin = false;
+    let lastCloudUpdatedAt = null;
+    let cloudSaveTimer = null;
+    let hasUnsyncedChanges = false;
+    const FORCE_PUBLIC_VIEW = new URLSearchParams(window.location.search).get('public') === '1'
+      || new URLSearchParams(window.location.search).get('view') === 'public';
+
+    const DEFAULT_PLAYERS = [
+      { id: 1, name: 'a Đông', wins: 1, losses: 5, pendingW: 0, pendingL: 0 },
+      { id: 2, name: 'a Lý Hà', wins: 20, losses: 24, pendingW: 0, pendingL: 0 },
+      { id: 3, name: 'anh Cường', wins: 59, losses: 40, pendingW: 0, pendingL: 0 },
+      { id: 4, name: 'Bình', wins: 41, losses: 36, pendingW: 0, pendingL: 0 },
+      { id: 5, name: 'Cao Thắng', wins: 29, losses: 39, pendingW: 0, pendingL: 0 },
+      { id: 6, name: 'Duy Hưng', wins: 47, losses: 62, pendingW: 0, pendingL: 0 },
+      { id: 7, name: 'DuyViu', wins: 49, losses: 38, pendingW: 0, pendingL: 0 },
+      { id: 8, name: 'Giang', wins: 11, losses: 17, pendingW: 0, pendingL: 0 },
+      { id: 9, name: 'Hưng Vũ', wins: 38, losses: 28, pendingW: 0, pendingL: 0 },
+      { id: 10, name: 'Nghĩa', wins: 48, losses: 52, pendingW: 0, pendingL: 0 },
+      { id: 11, name: 'Thanh', wins: 62, losses: 52, pendingW: 0, pendingL: 0 },
+      { id: 12, name: 'anh Nam', wins: 3, losses: 9, pendingW: 0, pendingL: 0 },
+      { id: 13, name: 'Anh Huy', wins: 3, losses: 5, pendingW: 0, pendingL: 0 },
+      { id: 14, name: 'Anh Hải', wins: 11, losses: 14, pendingW: 0, pendingL: 0 },
+      { id: 15, name: 'Khôi Anh', wins: 10, losses: 12, pendingW: 0, pendingL: 0 },
+    ];
+
+    const DEFAULT_SETTINGS = { base: 1000, winPts: 30, lossPts: 25 };
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.players)) {
+            return {
+              players: parsed.players,
+              settings: parsed.settings || { ...DEFAULT_SETTINGS },
+              history: Array.isArray(parsed.history) ? parsed.history : [],
+              bets: Array.isArray(parsed.bets) ? parsed.bets : []
+            };
+          }
+        }
+      } catch (e) {}
+      return {
+        players: JSON.parse(JSON.stringify(DEFAULT_PLAYERS)),
+        settings: { ...DEFAULT_SETTINGS },
+        history: [],
+        bets: []
+      };
+    }
+
+    function saveState(shouldSyncCloud = false) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (shouldSyncCloud && isAdmin && adminPin) {
+        scheduleCloudSave();
+      }
+    }
+
+    function setSyncUI(status, text) {
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncText');
+      if (dot) {
+        dot.className = 'sync-dot' + (status === 'saving' ? ' saving' : status === 'offline' ? ' offline' : '');
+      }
+      if (txt) txt.textContent = text;
+    }
+
+    function formatCloudTime(iso) {
+      if (!iso) return '';
+      try {
+        return new Date(iso).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+      } catch {
+        return '';
+      }
+    }
+
+    async function sbRpc(fnName, params) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fnName}`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(params)
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+      if (!res.ok) {
+        const msg = (data && data.message) ? data.message : `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    async function fetchCloudState(silent = false) {
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/elo_board_state?board_id=eq.${encodeURIComponent(BOARD_ID)}&select=data,updated_at`,
+          { headers: { 'apikey': SUPABASE_KEY } }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].data && Array.isArray(rows[0].data.players)) {
+          const remote = rows[0].data;
+          lastCloudUpdatedAt = rows[0].updated_at;
+          const pendingMap = {};
+          if (isAdmin && Array.isArray(state.players)) {
+            state.players.forEach(p => {
+              if ((p.pendingW || 0) > 0 || (p.pendingL || 0) > 0) {
+                pendingMap[p.id] = { w: p.pendingW || 0, l: p.pendingL || 0 };
+              }
+            });
+          }
+          state = {
+            players: remote.players.map(p => ({
+              ...p,
+              pendingW: pendingMap[p.id] ? pendingMap[p.id].w : 0,
+              pendingL: pendingMap[p.id] ? pendingMap[p.id].l : 0
+            })),
+            settings: remote.settings || { ...DEFAULT_SETTINGS },
+            history: Array.isArray(remote.history) ? remote.history : [],
+            bets: Array.isArray(remote.bets) ? remote.bets : []
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          renderLeaderboard();
+          renderBets();
+          const tStr = formatCloudTime(lastCloudUpdatedAt);
+          setSyncUI('online', tStr ? `Trực tuyến · Cập nhật ${tStr}` : 'Trực tuyến (Realtime)');
+          return true;
+        }
+      } catch (err) {
+        if (!silent) {
+          setSyncUI('offline', 'Ngoại tuyến (hiển thị bản lưu gần nhất)');
+        }
+      }
+      return false;
+    }
+
+    function scheduleCloudSave() {
+      hasUnsyncedChanges = true;
+      setSyncUI('saving', 'Đang đồng bộ lên Cloud...');
+      if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => {
+        pushStateToCloud(false);
+      }, 280);
+    }
+
+    async function pushStateToCloud(showSuccessToast = false) {
+      if (!isAdmin || !adminPin) return false;
+      setSyncUI('saving', 'Đang lưu lên Cloud...');
+      try {
+        const cleanPayload = {
+          players: state.players.map(p => ({
+            id: p.id, name: p.name, wins: p.wins, losses: p.losses, pendingW: 0, pendingL: 0
+          })),
+          settings: state.settings,
+          history: state.history || [],
+          bets: state.bets || []
+        };
+        const updatedIso = await sbRpc('save_elo_board_state', {
+          p_board_id: BOARD_ID,
+          p_passcode: adminPin,
+          p_data: cleanPayload
+        });
+        lastCloudUpdatedAt = updatedIso || new Date().toISOString();
+        hasUnsyncedChanges = false;
+        const tStr = formatCloudTime(lastCloudUpdatedAt);
+        setSyncUI('online', `☁️ Đã đồng bộ · ${tStr}`);
+        if (showSuccessToast) showToast('☁️ Đã đồng bộ lên BXH công khai!');
+        return true;
+      } catch (err) {
+        if (String(err.message || '').includes('INVALID_PASSCODE')) {
+          lockAdminMode(false);
+          showToast('🔒 Mã PIN không hợp lệ, đã khoá lại!');
+        } else {
+          setSyncUI('offline', '⚠️ Chưa lưu được lên Cloud (kiểm tra mạng)');
+        }
+        return false;
+      }
+    }
+
+    function applyModeUI() {
+      document.body.classList.toggle('mode-public', !isAdmin);
+      const btn = document.getElementById('adminToggleBtn');
+      const badge = document.getElementById('modeBadge');
+      if (btn) {
+        btn.classList.toggle('unlocked', isAdmin);
+        btn.textContent = isAdmin ? '🔓 Admin' : '🔒';
+        btn.title = isAdmin ? 'Quản trị Admin (Đang mở khoá)' : 'Đăng nhập Admin để nhập số liệu';
+      }
+      if (badge) {
+        badge.textContent = isAdmin ? '🔓 Admin · Cho phép nhập' : '👁 Chỉ xem (Khoá nhập)';
+        badge.style.color = isAdmin ? '#facc15' : '#d4d4d8';
+        badge.style.background = isAdmin ? 'rgba(250, 204, 21, 0.14)' : 'rgba(255, 255, 255, 0.08)';
+      }
+      if (!isAdmin) {
+        const manageActive = document.getElementById('page-manage').classList.contains('active');
+        if (manageActive) switchPage('leaderboard');
+        document.getElementById('stickyApproveBar').classList.remove('visible');
+      }
+      renderAll();
+      renderLeaderboard();
+      renderBets();
+    }
+
+    function requireAdmin() {
+      if (isAdmin && adminPin) return true;
+      showToast('🔒 Chỉ Admin mới được chỉnh sửa số liệu!');
+      return false;
+    }
+
+    function handleAdminButton() {
+      if (isAdmin) {
+        document.getElementById('changePinBox').style.display = 'none';
+        document.getElementById('adminPanelModal').classList.add('open');
+      } else {
+        document.getElementById('adminPinInput').value = '';
+        document.getElementById('adminLoginError').style.display = 'none';
+        document.getElementById('adminLoginModal').classList.add('open');
+        setTimeout(() => document.getElementById('adminPinInput').focus(), 80);
+      }
+    }
+
+    async function submitAdminLogin() {
+      const pin = document.getElementById('adminPinInput').value.trim();
+      const errEl = document.getElementById('adminLoginError');
+      const btn = document.getElementById('adminLoginBtn');
+      if (pin.length < 4) {
+        errEl.textContent = 'Vui lòng nhập mã PIN (tối thiểu 4 ký tự).';
+        errEl.style.display = 'block';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Đang kiểm tra...';
+      errEl.style.display = 'none';
+      try {
+        const ok = await sbRpc('verify_elo_admin', { p_board_id: BOARD_ID, p_passcode: pin });
+        if (ok === true) {
+          adminPin = pin;
+          isAdmin = true;
+          localStorage.setItem(ADMIN_PIN_KEY, pin);
+          closeModal('adminLoginModal');
+          applyModeUI();
+          switchPage('manage');
+          showToast('🔓 Đã mở khoá quyền Admin!');
+        } else {
+          errEl.textContent = 'Sai mã PIN quản trị!';
+          errEl.style.display = 'block';
+        }
+      } catch (e) {
+        errEl.textContent = 'Không kết nối được máy chủ xác thực. Kiểm tra mạng!';
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔓 Mở khoá';
+      }
+    }
+
+    function lockAdminMode(notify = true) {
+      isAdmin = false;
+      adminPin = '';
+      localStorage.removeItem(ADMIN_PIN_KEY);
+      closeModal('adminPanelModal');
+      applyModeUI();
+      switchPage('leaderboard');
+      if (notify) showToast('🔒 Đã khoá về chế độ xem công khai');
+    }
+
+    function openChangePinBox() {
+      const box = document.getElementById('changePinBox');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      if (box.style.display === 'block') document.getElementById('newPinInput').focus();
+    }
+
+    async function submitChangePin() {
+      if (!requireAdmin()) return;
+      const np = document.getElementById('newPinInput').value.trim();
+      if (np.length < 4) { alert('Mã PIN mới tối thiểu 4 ký tự!'); return; }
+      try {
+        await sbRpc('change_elo_admin_passcode', {
+          p_board_id: BOARD_ID,
+          p_old_passcode: adminPin,
+          p_new_passcode: np
+        });
+        adminPin = np;
+        localStorage.setItem(ADMIN_PIN_KEY, np);
+        document.getElementById('newPinInput').value = '';
+        document.getElementById('changePinBox').style.display = 'none';
+        showToast('🔑 Đã đổi mã PIN quản trị!');
+      } catch (e) {
+        alert('Không đổi được PIN: ' + e.message);
+      }
+    }
+
+    async function pushLocalToCloudNow() {
+      if (!requireAdmin()) return;
+      await pushStateToCloud(true);
+      closeModal('adminPanelModal');
+    }
+
+    async function pullFromCloudNow() {
+      const ok = await fetchCloudState(false);
+      closeModal('adminPanelModal');
+      if (ok) showToast('⬇️ Đã tải bản mới nhất từ Cloud!');
+    }
+
+    function copyPublicLink() {
+      const url = `${window.location.origin}${window.location.pathname}`;
+      navigator.clipboard.writeText(url).then(() => {
+        showToast('🔗 Đã copy link BXH công khai!');
+      }).catch(() => {
+        prompt('Copy link BXH công khai:', url);
+      });
+    }
+
+    function setupRealtime() {
+      if (!sbClient) return;
+      try {
+        sbClient
+          .channel('elo-board-realtime')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'elo_board_state', filter: `board_id=eq.${BOARD_ID}` },
+            (payload) => {
+              if (hasUnsyncedChanges) return;
+              const rec = payload.new;
+              if (rec && rec.data && Array.isArray(rec.data.players)) {
+                lastCloudUpdatedAt = rec.updated_at || new Date().toISOString();
+                state = {
+                  players: rec.data.players.map(p => ({ ...p, pendingW: 0, pendingL: 0 })),
+                  settings: rec.data.settings || { ...DEFAULT_SETTINGS },
+                  history: Array.isArray(rec.data.history) ? rec.data.history : [],
+                  bets: Array.isArray(rec.data.bets) ? rec.data.bets : []
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                renderAll();
+                renderLeaderboard();
+                renderBets();
+                setSyncUI('online', `🟢 Live · Cập nhật ${formatCloudTime(lastCloudUpdatedAt)}`);
+              }
+            }
+          )
+          .subscribe();
+      } catch (e) {}
+    }
+
+    async function initApp() {
+      applyModeUI();
+      await fetchCloudState(false);
+      setupRealtime();
+
+      if (!FORCE_PUBLIC_VIEW) {
+        const savedPin = (localStorage.getItem(ADMIN_PIN_KEY) || '').trim();
+        if (savedPin.length >= 4) {
+          try {
+            const ok = await sbRpc('verify_elo_admin', { p_board_id: BOARD_ID, p_passcode: savedPin });
+            if (ok === true) {
+              adminPin = savedPin;
+              isAdmin = true;
+              applyModeUI();
+            } else {
+              localStorage.removeItem(ADMIN_PIN_KEY);
+            }
+          } catch (e) {}
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !hasUnsyncedChanges) {
+        fetchCloudState(true);
+      }
+    });
+
+    function calcElo(wins, losses) {
+      return state.settings.base + (wins * state.settings.winPts) - (losses * state.settings.lossPts);
+    }
+
+    function formatNumber(n) {
+      return n.toLocaleString('vi-VN');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function switchPage(pageName) {
+      if (pageName === 'manage' && !isAdmin) {
+        pageName = 'leaderboard';
+      }
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+      document.getElementById('page-' + pageName).classList.add('active');
+      const tabBtn = document.querySelector(`.nav-tab[data-page="${pageName}"]`);
+      if (tabBtn) tabBtn.classList.add('active');
+      if (pageName === 'leaderboard') {
+        renderLeaderboard();
+        document.getElementById('stickyApproveBar').classList.remove('visible');
+      } else if (pageName === 'bets') {
+        renderBets();
+        document.getElementById('stickyApproveBar').classList.remove('visible');
+      } else {
+        renderAll();
+      }
+    }
+
+    function changePending(id, type, delta) {
+      if (!requireAdmin()) return;
+      const p = state.players.find(x => x.id === id);
+      if (!p) return;
+      if (type === 'W') {
+        p.pendingW = Math.max(0, (p.pendingW || 0) + delta);
+      } else {
+        p.pendingL = Math.max(0, (p.pendingL || 0) + delta);
+      }
+      saveState(false);
+      renderAll();
+    }
+
+    function approveMatches() {
+      if (!requireAdmin()) return;
+      const affected = state.players.filter(p => (p.pendingW || 0) > 0 || (p.pendingL || 0) > 0);
+      if (affected.length === 0) return;
+
+      const snapshot = affected.map(p => ({
+        id: p.id, name: p.name, w: p.pendingW || 0, l: p.pendingL || 0
+      }));
+
+      affected.forEach(p => {
+        p.wins += (p.pendingW || 0);
+        p.losses += (p.pendingL || 0);
+        p.pendingW = 0;
+        p.pendingL = 0;
+      });
+
+      state.history.unshift({
+        time: new Date().toLocaleString('vi-VN'),
+        changes: snapshot
+      });
+      if (state.history.length > 30) state.history.pop();
+
+      saveState(true);
+      renderAll();
+      renderLeaderboard();
+      showToast(`✅ Đã duyệt & cập nhật BXH (${affected.length} VĐV)!`);
+    }
+
+    function clearPending() {
+      if (!requireAdmin()) return;
+      state.players.forEach(p => { p.pendingW = 0; p.pendingL = 0; });
+      saveState(false);
+      renderAll();
+      showToast('🧹 Đã xoá nháp');
+    }
+
+    function undoLastApprove() {
+      if (!requireAdmin()) return;
+      if (state.history.length === 0) return;
+      if (!confirm('Hoàn tác lần duyệt gần nhất?')) return;
+      const last = state.history.shift();
+      last.changes.forEach(ch => {
+        const p = state.players.find(x => x.id === ch.id);
+        if (p) {
+          p.wins = Math.max(0, p.wins - ch.w);
+          p.losses = Math.max(0, p.losses - ch.l);
+        }
+      });
+      saveState(true);
+      renderAll();
+      renderLeaderboard();
+      showToast('↩️ Đã hoàn tác & đồng bộ BXH');
+    }
+
+    function renderAll() {
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = state.players.filter(p => p.name.toLowerCase().includes(query));
+
+      let pendingCount = 0;
+      state.players.forEach(p => {
+        if ((p.pendingW || 0) > 0 || (p.pendingL || 0) > 0) pendingCount++;
+      });
+
+      const stickyBar = document.getElementById('stickyApproveBar');
+      const isManage = document.getElementById('page-manage').classList.contains('active');
+      document.getElementById('pendingCountText').textContent = pendingCount;
+      if (pendingCount > 0 && isManage) {
+        stickyBar.classList.add('visible');
+      } else {
+        stickyBar.classList.remove('visible');
+      }
+
+      document.getElementById('formulaHint').textContent =
+        `Base ${state.settings.base} · +${state.settings.winPts} / −${state.settings.lossPts}`;
+
+      // 1. Mobile Cards
+      document.getElementById('playerCards').innerHTML = filtered.map(p => {
+        const pw = p.pendingW || 0;
+        const pl = p.pendingL || 0;
+        const total = p.wins + p.losses;
+        const rate = total > 0 ? Math.round((p.wins / total) * 100) : 0;
+        const elo = calcElo(p.wins, p.losses);
+        const previewElo = calcElo(p.wins + pw, p.losses + pl);
+        const diff = previewElo - elo;
+        const hasPending = pw > 0 || pl > 0;
+
+        let previewHtml = '';
+        if (hasPending) {
+          const sign = diff > 0 ? '+' : '';
+          previewHtml = `<span class="elo-preview ${diff >= 0 ? 'elo-up' : 'elo-down'}">→ ${formatNumber(previewElo)} (${sign}${diff})</span>`;
+        }
+
+        return `
+          <div class="player-card ${hasPending ? 'has-pending' : ''}">
+            <div class="card-top">
+              <div class="card-name-col">
+                <div class="card-name">${escapeHtml(p.name)}</div>
+                <div class="card-meta">
+                  <span class="w">${p.wins}T</span> · <span class="l">${p.losses}B</span> · ${rate}%
+                </div>
+              </div>
+              <div class="card-right">
+                <div class="elo-box">
+                  <div class="elo-val">${formatNumber(elo)}</div>
+                  ${previewHtml}
+                </div>
+                <button class="btn btn-icon" onclick="openPlayerModal(${p.id})" title="Sửa">✏️</button>
+                <button class="btn btn-danger btn-icon" onclick="deletePlayer(${p.id})" title="Xoá">🗑</button>
+              </div>
+            </div>
+
+            <div class="card-controls">
+              <div class="ctrl-group">
+                <div class="ctrl-label win"><span>Thắng</span><span>sập x2</span></div>
+                <div class="stepper-row">
+                  <button class="stepper-btn stepper-minus" onclick="changePending(${p.id}, 'W', -1)">−</button>
+                  <span class="stepper-val ${pw > 0 ? 'win-active' : ''}">${pw}</span>
+                  <button class="stepper-btn stepper-win" onclick="changePending(${p.id}, 'W', 1)">+1</button>
+                  <button class="stepper-btn stepper-win-x2" onclick="changePending(${p.id}, 'W', 2)">+2</button>
+                </div>
+              </div>
+
+              <div class="ctrl-group">
+                <div class="ctrl-label loss"><span>Thua</span><span>sập x2</span></div>
+                <div class="stepper-row">
+                  <button class="stepper-btn stepper-minus" onclick="changePending(${p.id}, 'L', -1)">−</button>
+                  <span class="stepper-val ${pl > 0 ? 'loss-active' : ''}">${pl}</span>
+                  <button class="stepper-btn stepper-loss" onclick="changePending(${p.id}, 'L', 1)">+1</button>
+                  <button class="stepper-btn stepper-loss-x2" onclick="changePending(${p.id}, 'L', 2)">+2</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 2. Desktop Table
+      document.getElementById('playerTableBody').innerHTML = filtered.map(p => {
+        const pw = p.pendingW || 0;
+        const pl = p.pendingL || 0;
+        const total = p.wins + p.losses;
+        const rate = total > 0 ? Math.round((p.wins / total) * 100) : 0;
+        const elo = calcElo(p.wins, p.losses);
+        const previewElo = calcElo(p.wins + pw, p.losses + pl);
+        const diff = previewElo - elo;
+        const hasPending = pw > 0 || pl > 0;
+
+        let previewHtml = '';
+        if (hasPending) {
+          const sign = diff > 0 ? '+' : '';
+          previewHtml = `<span class="elo-preview ${diff >= 0 ? 'elo-up' : 'elo-down'}">→ ${formatNumber(previewElo)} (${sign}${diff})</span>`;
+        }
+
+        return `
+          <tr class="${hasPending ? 'has-pending' : ''}">
+            <td>${escapeHtml(p.name)}</td>
+            <td>
+              <div class="desktop-stepper">
+                <button class="stepper-btn stepper-minus" onclick="changePending(${p.id}, 'W', -1)">−</button>
+                <span class="stepper-val ${pw > 0 ? 'win-active' : ''}">${pw}</span>
+                <button class="stepper-btn stepper-win" onclick="changePending(${p.id}, 'W', 1)">+1</button>
+                <button class="stepper-btn stepper-win-x2" onclick="changePending(${p.id}, 'W', 2)">+2</button>
+              </div>
+            </td>
+            <td>
+              <div class="desktop-stepper">
+                <button class="stepper-btn stepper-minus" onclick="changePending(${p.id}, 'L', -1)">−</button>
+                <span class="stepper-val ${pl > 0 ? 'loss-active' : ''}">${pl}</span>
+                <button class="stepper-btn stepper-loss" onclick="changePending(${p.id}, 'L', 1)">+1</button>
+                <button class="stepper-btn stepper-loss-x2" onclick="changePending(${p.id}, 'L', 2)">+2</button>
+              </div>
+            </td>
+            <td style="font-weight:700; color:#facc15;">${p.wins}</td>
+            <td style="font-weight:700; color:#cccccc;">${p.losses}</td>
+            <td>${rate}%</td>
+            <td style="font-weight:800; color:#facc15;">${formatNumber(elo)}${previewHtml}</td>
+            <td>
+              <button class="btn btn-icon" onclick="openPlayerModal(${p.id})" title="Sửa">✏️</button>
+              <button class="btn btn-danger btn-icon" onclick="deletePlayer(${p.id})" title="Xoá">🗑</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      const pubList = document.getElementById('publicHistoryList');
+      document.getElementById('undoBtn').disabled = state.history.length === 0 || !isAdmin;
+
+      const html = (state.history.length === 0)
+        ? `<div style="color: var(--text-muted); font-size: 12px;">Chưa có lịch sử duyệt nào.</div>`
+        : state.history.map(item => {
+            const summary = item.changes.map(c => {
+              const parts = [];
+              if (c.w > 0) parts.push(`<span style="color:#facc15">+${c.w}T</span>`);
+              if (c.l > 0) parts.push(`<span style="color:#cccccc">+${c.l}B</span>`);
+              return `<strong>${escapeHtml(c.name)}</strong> (${parts.join(', ')})`;
+            }).join(' · ');
+
+            return `
+              <div class="history-item">
+                <div>${summary}</div>
+                <div class="history-time">${item.time}</div>
+              </div>
+            `;
+          }).join('');
+
+      if (list) list.innerHTML = html;
+      if (pubList) pubList.innerHTML = html;
+    }
+
+    function getSortedPlayers() {
+      return [...state.players].sort((a, b) => {
+        const eloDiff = calcElo(b.wins, b.losses) - calcElo(a.wins, a.losses);
+        if (eloDiff !== 0) return eloDiff;
+        return b.wins - a.wins;
+      });
+    }
+
+    function renderLeaderboard() {
+      const sorted = getSortedPlayers();
+      const maxElo = Math.max(2000, ...sorted.map(p => calcElo(p.wins, p.losses)));
+
+      document.getElementById('lbSubtitle').textContent = IS_PUBLIC_MODE && publicUpdatedAt
+        ? `${sorted.length} VĐV · Cập nhật lúc ${publicUpdatedAt}`
+        : `${sorted.length} VĐV · Sắp xếp theo ELO`;
+
+      document.getElementById('leaderboardList').innerHTML = sorted.map((p, i) => {
+        const rank = i + 1;
+        const elo = calcElo(p.wins, p.losses);
+        const total = p.wins + p.losses;
+        const rate = total > 0 ? Math.round((p.wins / total) * 100) : 0;
+        const pct = Math.max(12, Math.min(100, (elo / maxElo) * 100));
+        const rankCls = rank === 1 ? 'top-1' : rank === 2 ? 'top-2' : rank === 3 ? 'top-3' : '';
+        const medal = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+
+        return `
+          <div class="lb-row">
+            <div class="lb-rank ${rankCls}">${medal}</div>
+            <div>
+              <div class="lb-name">${escapeHtml(p.name)}</div>
+              <div class="lb-sub">${p.wins}T / ${p.losses}B (${rate}%)</div>
+            </div>
+            <div class="lb-bar-track">
+              <div class="lb-bar-fill ${rank === 1 ? 'top-1' : ''}" style="width: ${pct}%;">
+                <span class="lb-bar-elo">${formatNumber(elo)}</span>
+              </div>
+            </div>
+            <div class="lb-stats">
+              <strong style="color:var(--text)">${rate}%</strong><br/>
+              <span style="color:#facc15">${p.wins}T</span> / <span style="color:#cccccc">${p.losses}B</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function downloadLeaderboardPNG() {
+      const sorted = getSortedPlayers();
+      const maxElo = Math.max(2000, Math.ceil(Math.max(...sorted.map(p => calcElo(p.wins, p.losses))) / 500) * 500);
+
+      const width = 1200;
+      const rowHeight = 46;
+      const topPad = 95;
+      const bottomPad = 65;
+      const height = topPad + sorted.length * rowHeight + bottomPad;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText('BẢNG XẾP HẠNG ELO', 40, 48);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      ctx.fillText(`Cập nhật: ${new Date().toLocaleString('vi-VN')}`, 40, 72);
+
+      const chartLeft = 175;
+      const chartRight = width - 50;
+      const chartWidth = chartRight - chartLeft;
+
+      const steps = 4;
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      for (let s = 0; s <= steps; s++) {
+        const val = Math.round((maxElo / steps) * s);
+        const x = chartLeft + (chartWidth / steps) * s;
+        ctx.beginPath();
+        ctx.moveTo(x, topPad - 10);
+        ctx.lineTo(x, height - bottomPad + 8);
+        ctx.stroke();
+
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(formatNumber(val), x, height - bottomPad + 28);
+      }
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(chartLeft, topPad - 10);
+      ctx.lineTo(chartLeft, height - bottomPad + 8);
+      ctx.stroke();
+
+      sorted.forEach((p, idx) => {
+        const elo = calcElo(p.wins, p.losses);
+        const y = topPad + idx * rowHeight;
+        const barH = 30;
+        const barW = Math.max(10, (elo / maxElo) * chartWidth);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(p.name, chartLeft - 14, y + 21);
+
+        ctx.fillStyle = '#805b00';
+        ctx.beginPath();
+        ctx.roundRect(chartLeft, y, barW, barH, [0, 5, 5, 0]);
+        ctx.fill();
+
+        ctx.fillStyle = '#000000';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(formatNumber(elo), chartLeft + barW - 10, y + 21);
+      });
+
+      const link = document.createElement('a');
+      link.download = `bang-xep-hang-elo-${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('📸 Đã tải ảnh BXH!');
+    }
+
+    function openPlayerModal(id = null) {
+      if (!requireAdmin()) return;
+      const modal = document.getElementById('playerModal');
+      if (id !== null) {
+        const p = state.players.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('playerModalTitle').textContent = 'Sửa VĐV';
+        document.getElementById('editPlayerId').value = p.id;
+        document.getElementById('pName').value = p.name;
+        document.getElementById('pWins').value = p.wins;
+        document.getElementById('pLosses').value = p.losses;
+      } else {
+        document.getElementById('playerModalTitle').textContent = 'Thêm VĐV';
+        document.getElementById('editPlayerId').value = '';
+        document.getElementById('pName').value = '';
+        document.getElementById('pWins').value = 0;
+        document.getElementById('pLosses').value = 0;
+      }
+      modal.classList.add('open');
+      document.getElementById('pName').focus();
+    }
+
+    function savePlayer() {
+      if (!requireAdmin()) return;
+      const idStr = document.getElementById('editPlayerId').value;
+      const name = document.getElementById('pName').value.trim();
+      const wins = Math.max(0, parseInt(document.getElementById('pWins').value, 10) || 0);
+      const losses = Math.max(0, parseInt(document.getElementById('pLosses').value, 10) || 0);
+
+      if (!name) { alert('Vui lòng nhập tên VĐV!'); return; }
+
+      if (idStr) {
+        const p = state.players.find(x => x.id === Number(idStr));
+        if (p) { p.name = name; p.wins = wins; p.losses = losses; }
+        showToast('✏️ Đã cập nhật');
+      } else {
+        const nextId = state.players.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+        state.players.push({ id: nextId, name, wins, losses, pendingW: 0, pendingL: 0 });
+        showToast('➕ Đã thêm VĐV');
+      }
+
+      saveState(true);
+      closeModal('playerModal');
+      renderAll();
+    }
+
+    function deletePlayer(id) {
+      if (!requireAdmin()) return;
+      const p = state.players.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`Xoá VĐV "${p.name}"?`)) return;
+      state.players = state.players.filter(x => x.id !== id);
+      saveState(true);
+      renderAll();
+      renderLeaderboard();
+      showToast('🗑 Đã xoá VĐV');
+    }
+
+    function openSettingsModal() {
+      if (!requireAdmin()) return;
+      document.getElementById('sBase').value = state.settings.base;
+      document.getElementById('sWinPts').value = state.settings.winPts;
+      document.getElementById('sLossPts').value = state.settings.lossPts;
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function saveSettings() {
+      if (!requireAdmin()) return;
+      state.settings.base = parseInt(document.getElementById('sBase').value, 10) || 1000;
+      state.settings.winPts = parseInt(document.getElementById('sWinPts').value, 10) || 30;
+      state.settings.lossPts = parseInt(document.getElementById('sLossPts').value, 10) || 25;
+      saveState(true);
+      closeModal('settingsModal');
+      renderAll();
+      renderLeaderboard();
+      showToast('⚙️ Đã lưu công thức');
+    }
+
+    function resetToDefaultData() {
+      if (!requireAdmin()) return;
+      if (!confirm('Khôi phục toàn bộ dữ liệu mẫu ban đầu?')) return;
+      state = {
+        players: JSON.parse(JSON.stringify(DEFAULT_PLAYERS)),
+        settings: { ...DEFAULT_SETTINGS },
+        history: [],
+        bets: []
+      };
+      saveState(true);
+      closeModal('settingsModal');
+      renderAll();
+      renderLeaderboard();
+      showToast('🔄 Đã khôi phục mẫu');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `elo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('💾 Đã tải backup');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.players)) throw new Error('Invalid');
+          state = {
+            players: parsed.players,
+            settings: parsed.settings || { ...DEFAULT_SETTINGS },
+            history: Array.isArray(parsed.history) ? parsed.history : [],
+            bets: Array.isArray(parsed.bets) ? parsed.bets : []
+          };
+          saveState(true);
+          renderAll();
+          renderLeaderboard();
+          renderBets();
+          showToast('📂 Đã khôi phục & đồng bộ dữ liệu!');
+        } catch (err) {
+          alert('File JSON không hợp lệ!');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    document.querySelectorAll('.modal-backdrop').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (e.target === el) el.classList.remove('open');
+      });
+    });
+
+    // Bets (Ghi note đánh độ)
+    let betFilter = 'all';
+    let lastSummaryText = '';
+
+    function pickStake(label, amountK) {
+      document.getElementById('betStake').value = label;
+      document.getElementById('betAmountK').value = amountK;
+    }
+
+    function onAmountKInput() {
+      const k = document.getElementById('betAmountK').value.trim();
+      const stakeEl = document.getElementById('betStake');
+      if (!stakeEl.value.trim() || /^\d+(\.\d+)?k$/i.test(stakeEl.value.trim())) {
+        stakeEl.value = k ? `${k}k` : '';
+      }
+    }
+
+    function setBetFilter(f) {
+      betFilter = f;
+      renderBets();
+    }
+
+    function inferAmountK(bet) {
+      if (typeof bet.amountK === 'number' && !isNaN(bet.amountK)) return bet.amountK;
+      const s = String(bet.stake || '').toLowerCase();
+      if (s.includes('revive')) return 15;
+      if (s.includes('nước lọc')) return 10;
+      const m = s.match(/(\d+(?:\.\d+)?)\s*k/);
+      if (m) return parseFloat(m[1]);
+      const vnd = s.replace(/\./g, '').match(/(\d+)/);
+      if (vnd) {
+        const num = parseFloat(vnd[1]);
+        return num >= 1000 ? num / 1000 : num;
+      }
+      return 0;
+    }
+
+    function getBetPlayers(bet, teamNum) {
+      if (teamNum === 1 && Array.isArray(bet.team1Players) && bet.team1Players.length) return bet.team1Players;
+      if (teamNum === 2 && Array.isArray(bet.team2Players) && bet.team2Players.length) return bet.team2Players;
+      const str = teamNum === 1 ? bet.team1 : bet.team2;
+      return String(str || '').split('+').map(x => x.trim()).filter(Boolean);
+    }
+
+    function addBet() {
+      if (!requireAdmin()) return;
+      const t1p1 = document.getElementById('betT1P1').value.trim();
+      const t1p2 = document.getElementById('betT1P2').value.trim();
+      const t2p1 = document.getElementById('betT2P1').value.trim();
+      const t2p2 = document.getElementById('betT2P2').value.trim();
+      const stakeRaw = document.getElementById('betStake').value.trim();
+      const amountKVal = parseFloat(document.getElementById('betAmountK').value);
+
+      const team1Players = [t1p1, t1p2].filter(Boolean);
+      const team2Players = [t2p1, t2p2].filter(Boolean);
+      const team1 = team1Players.join(' + ');
+      const team2 = team2Players.join(' + ');
+
+      if (!team1 || !team2) {
+        alert('Vui lòng nhập tên cho cả 2 cặp!');
+        return;
+      }
+
+      const amountK = isNaN(amountKVal) ? inferAmountK({ stake: stakeRaw }) : amountKVal;
+      const stake = stakeRaw || (amountK > 0 ? `${amountK}k` : '');
+
+      if (!stake && !amountK) {
+        alert('Vui lòng chọn hoặc nhập giá trị trận độ!');
+        return;
+      }
+
+      if (!Array.isArray(state.bets)) state.bets = [];
+      state.bets.unshift({
+        id: Date.now(),
+        team1,
+        team2,
+        team1Players,
+        team2Players,
+        stake,
+        amountK,
+        winner: 0,
+        paid: false,
+        time: new Date().toLocaleString('vi-VN')
+      });
+
+      document.getElementById('betT1P1').value = '';
+      document.getElementById('betT1P2').value = '';
+      document.getElementById('betT2P1').value = '';
+      document.getElementById('betT2P2').value = '';
+      document.getElementById('betStake').value = '';
+      document.getElementById('betAmountK').value = '';
+
+      saveState(true);
+      renderBets();
+      showToast('⚡ Đã lưu & đồng bộ kèo đánh độ!');
+    }
+
+    function openBetSummaryModal() {
+      const unpaidFinished = (state.bets || []).filter(b => !b.paid && (b.winner === 1 || b.winner === 2));
+      const container = document.getElementById('betSummaryContent');
+
+      if (unpaidFinished.length === 0) {
+        container.innerHTML = `<div style="color:var(--text-muted); font-size:13px; padding:12px 0;">Chưa có kèo nào <strong>đã chọn cặp thắng</strong> và <strong>chưa chung</strong> để tổng kết.</div>`;
+        lastSummaryText = '';
+        document.getElementById('betSummaryModal').classList.add('open');
+        return;
+      }
+
+      const balances = {};
+      unpaidFinished.forEach(b => {
+        const k = inferAmountK(b);
+        if (k <= 0) return;
+        const winners = getBetPlayers(b, b.winner);
+        const losers = getBetPlayers(b, b.winner === 1 ? 2 : 1);
+        winners.forEach(name => { balances[name] = (balances[name] || 0) + k; });
+        losers.forEach(name => { balances[name] = (balances[name] || 0) - k; });
+      });
+
+      const entries = Object.entries(balances)
+        .filter(([, v]) => Math.abs(v) > 0.001)
+        .sort((a, b) => b[1] - a[1]);
+
+      if (entries.length === 0) {
+        container.innerHTML = `<div style="color:var(--text-muted); font-size:13px; padding:12px 0;">Tất cả mọi người đều hòa tiền (0K)!</div>`;
+        lastSummaryText = 'Tổng kết đánh độ: Tất cả đều hòa (0K).';
+        document.getElementById('betSummaryModal').classList.add('open');
+        return;
+      }
+
+      // Tính bù trừ tối giản: Ai trả cho Ai
+      const creditors = entries.filter(([, v]) => v > 0).map(([name, val]) => ({ name, val }));
+      const debtors = entries.filter(([, v]) => v < 0).map(([name, val]) => ({ name, val: -val }));
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const pay = Math.min(debtors[i].val, creditors[j].val);
+        if (pay > 0.001) {
+          transfers.push({ from: debtors[i].name, to: creditors[j].name, amount: Math.round(pay * 10) / 10 });
+        }
+        debtors[i].val -= pay;
+        creditors[j].val -= pay;
+        if (debtors[i].val <= 0.001) i++;
+        if (creditors[j].val <= 0.001) j++;
+      }
+
+      const balHtml = entries.map(([name, val]) => {
+        const v = Math.round(val * 10) / 10;
+        const cls = v > 0 ? 'summary-plus' : 'summary-minus';
+        const txt = v > 0 ? `+${v}K` : `${v}K`;
+        return `<div class="summary-row"><strong>${escapeHtml(name)}</strong><span class="${cls}">${txt}</span></div>`;
+      }).join('');
+
+      const trHtml = transfers.map(t =>
+        `<div class="summary-row"><span><strong>${escapeHtml(t.from)}</strong> → <strong>${escapeHtml(t.to)}</strong></span><span class="summary-plus">${t.amount}K</span></div>`
+      ).join('');
+
+      container.innerHTML = `
+        <div class="summary-section">
+          <h4>Tổng cộng trừ từng người (${unpaidFinished.length} kèo)</h4>
+          ${balHtml}
+        </div>
+        <div class="summary-section">
+          <h4>Gợi ý chung tiền nhanh</h4>
+          ${trHtml}
+        </div>
+      `;
+
+      lastSummaryText = [
+        `TỔNG KẾT ĐÁNH ĐỘ (${unpaidFinished.length} kèo):`,
+        ...entries.map(([n, v]) => `- ${n}: ${v > 0 ? '+' : ''}${Math.round(v * 10) / 10}K`),
+        '',
+        'CHUNG TIỀN:',
+        ...transfers.map(t => `- ${t.from} -> ${t.to}: ${t.amount}K`)
+      ].join('\n');
+
+      document.getElementById('betSummaryModal').classList.add('open');
+    }
+
+    function copyBetSummary() {
+      if (!lastSummaryText) return;
+      navigator.clipboard.writeText(lastSummaryText).then(() => {
+        showToast('📋 Đã copy tổng kết!');
+      }).catch(() => {
+        alert(lastSummaryText);
+      });
+    }
+
+    function setBetWinner(id, teamNum) {
+      if (!isAdmin) return;
+      const b = (state.bets || []).find(x => x.id === id);
+      if (!b) return;
+      b.winner = b.winner === teamNum ? 0 : teamNum;
+      saveState(true);
+      renderBets();
+    }
+
+    function toggleBetPaid(id) {
+      if (!requireAdmin()) return;
+      const b = (state.bets || []).find(x => x.id === id);
+      if (!b) return;
+      b.paid = !b.paid;
+      saveState(true);
+      renderBets();
+    }
+
+    function deleteBet(id) {
+      if (!requireAdmin()) return;
+      if (!confirm('Xoá kèo đánh độ này?')) return;
+      state.bets = (state.bets || []).filter(x => x.id !== id);
+      saveState(true);
+      renderBets();
+      showToast('🗑 Đã xoá kèo');
+    }
+
+    function renderBets() {
+      const dl = document.getElementById('playerDatalist');
+      if (dl) {
+        dl.innerHTML = state.players.map(p => `<option value="${escapeHtml(p.name)}"></option>`).join('');
+      }
+
+      ['all', 'unpaid', 'paid'].forEach(f => {
+        const el = document.getElementById('filter' + f.charAt(0).toUpperCase() + f.slice(1));
+        if (el) {
+          el.classList.toggle('btn-primary', betFilter === f);
+        }
+      });
+
+      const list = document.getElementById('betList');
+      const allBets = Array.isArray(state.bets) ? state.bets : [];
+      const filtered = allBets.filter(b => {
+        if (betFilter === 'unpaid') return !b.paid;
+        if (betFilter === 'paid') return b.paid;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:24px; font-size:13px;">Chưa có kèo đánh độ nào.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(b => {
+        const k = inferAmountK(b);
+        const kLabel = k > 0 ? ` (${k}K)` : '';
+        const showBadge = b.stake.toLowerCase().includes(`${k}k`) ? b.stake : `${b.stake}${kLabel}`;
+        return `
+        <div class="bet-card ${b.paid ? 'settled' : ''}">
+          <div class="bet-card-top">
+            <span class="bet-stake-badge">🎯 ${escapeHtml(showBadge)}</span>
+            <span style="font-size:11px; color:var(--text-muted);">${b.time}</span>
+          </div>
+
+          <div class="bet-matchup">
+            <div class="bet-pair ${b.winner === 1 ? 'winner' : ''}" onclick="setBetWinner(${b.id}, 1)" title="Bấm để chọn Cặp 1 thắng">
+              ${b.winner === 1 ? '🏆 ' : ''}${escapeHtml(b.team1)}
+            </div>
+            <div class="bet-vs">VS</div>
+            <div class="bet-pair ${b.winner === 2 ? 'winner' : ''}" onclick="setBetWinner(${b.id}, 2)" title="Bấm để chọn Cặp 2 thắng">
+              ${b.winner === 2 ? '🏆 ' : ''}${escapeHtml(b.team2)}
+            </div>
+          </div>
+
+          <div class="bet-card-footer">
+            <span>${b.winner === 0 ? (isAdmin ? 'Bấm vào tên cặp thắng' : 'Chưa có kết quả') : (b.winner === 1 ? 'Cặp 1 thắng' : 'Cặp 2 thắng')}</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              ${isAdmin ? `
+                <button class="btn btn-icon ${b.paid ? 'btn-primary' : ''}" onclick="toggleBetPaid(${b.id})">
+                  ${b.paid ? '✅ Đã chung' : '⏳ Chưa chung'}
+                </button>
+                <button class="btn btn-danger btn-icon" onclick="deleteBet(${b.id})" title="Xoá">🗑</button>
+              ` : `
+                <span style="font-weight:700; color:${b.paid ? '#facc15' : '#a1a1aa'};">${b.paid ? '✅ Đã chung' : '⏳ Chưa chung'}</span>
+              `}
+            </div>
+          </div>
+        </div>
+      `;
+      }).join('');
+    }
+
+    initApp();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
